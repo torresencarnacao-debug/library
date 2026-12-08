@@ -3,8 +3,8 @@
 -- =========================================================================
 Menu = {
     Colors = {
-        HeaderPink = { r = 0, g = 95, b = 215 }, -- Mirage Blue Identity
-        SelectedBg = { r = 0, g = 95, b = 215, a = 0.9 }
+        HeaderPink = { r = 220, g = 220, b = 220 }, -- Global White Identity
+        SelectedBg = { r = 220, g = 220, b = 220, a = 0.8 }
     },
     State = {},
     Settings = {
@@ -12,15 +12,7 @@ Menu = {
         fastNavDelay = 150
     },
     Data = {
-        Options = {
-            Main = {
-                "Player",
-                "Online Menu",
-                "Combat",
-                "Weapon",
-                "Vehicle",
-            }
-        }
+        Options = {}
     },
     Actions = {},
     Helpers = {},
@@ -83,7 +75,7 @@ Menu.State = {
     noclipSpeed = 5.0,
     noclipBindSelectorIdx = 1,
     noclipInvisible = true,
-    noclipPose = 2, -- 1=Invisible, 2=Visible, 3=Aladin, 4=OmniMove, 5=Desync, 6=Chair
+    noclipPose = 2, -- 1=Invisible, 2=Visible, 3=Aladin, 4=OmniMove, 5=Desync
     crashActive = false, -- Crash : rend invisible le vehicule + passagers (sauf moi)
     freeCamCamera = nil,
     freeCamTpOnExit = false,
@@ -93,11 +85,6 @@ Menu.State = {
     settingsTab = 1,
     hardLaunchActive = false,
     launchAllActive = false,
-    launchAllSoloActive = false,
-    fuckAllCarsActive = false,
-    fuckAllCarsMode = 1,
-    roadsterActive = false,
-    rocketCarActive = false,
     protectActive = false,
     brokeAllActive = false,
     attachCarActive = false,
@@ -136,12 +123,9 @@ Menu.State = {
     bugVehicleForce = 50,
     deleteEntityMode = 1, -- 1: VEHICLE, 2: NPC, 3: PROP
     hudBindsVisible = true, -- HUD coin écran : touches actives
-    spectatorListVisible = false, -- HUD Spectateur : désactivé par défaut
+    spectatorListVisible = true, -- HUD Spectateur : actif par défaut
     onlineFilterVehicles = false,
     soloSessionActive = false,
-    soloSessionIdx = 1,           -- 1 = Normal, 2 = Full Invisible
-    soloSessionFullInvisActive = false,
-    soloSessionRealCoords = nil,
     shootVisionActive = false,
     shootVisionTarget = nil,
     shootVisionRadiusPx = 80.0,
@@ -261,59 +245,10 @@ end
 
 function Menu.Helpers.GetFullListForMenu(menu)
     local m = menu or (Menu.State and Menu.State.currentMenu) or "MAIN"
-    if m=="EXPLOIT" or m=="VIP" then
-        if type(Menu.Helpers.GetVipOptions)=="function" then return Menu.Helpers.GetVipOptions() end
-        return {}
-    end
-    if m=="VIP_RADIO" and type(Menu.Helpers.GetRadioUsebugOptions)=="function" then return Menu.Helpers.GetRadioUsebugOptions() end
     if Menu.Data and Menu.Data.Options and Menu.Data.Options[m] then
         return Menu.Data.Options[m]
     end
     return {}
-end
-
-function Menu.Helpers.GetKeybindOptions()
-    local options = {}
-    local binds = _G.UniversalKeyBinds or {}
-    local list = {}
-    for k, v in pairs(binds) do
-        table.insert(list, { key = k, bind = v })
-    end
-    table.sort(list, function(a, b) return (a.bind.label or "") < (b.bind.label or "") end)
-
-    for _, entry in ipairs(list) do
-        local keyName = Menu.Helpers.GetKeyName(entry.bind.vk, entry.key)
-        local label = (entry.bind.label or "Action") .. " : " .. keyName
-        local savedIdx = (_G.KeybindSelectorState and _G.KeybindSelectorState[entry.key]) or 1
-        table.insert(options, {
-            type = "bind_entry",
-            label = label,
-            id = "bind_action",
-            bindKey = entry.key,
-            bindData = entry.bind,
-            options = { "Changer", "Supprimer" },
-            valueIdx = savedIdx
-        })
-    end
-    return options
-end
-
-function Menu.Helpers.GetCurrentMenuList()
-    local menu = (Menu.State and Menu.State.currentMenu) or "MAIN"
-    local list = {}
-    if menu == "MAIN" then list = (Menu.Data and Menu.Data.Options and Menu.Data.Options.Main) or {}
-    elseif menu == "PLAYER" then list = Menu.Helpers.GetPlayerOptions and Menu.Helpers.GetPlayerOptions() or {}
-    elseif menu == "MOVEMENT" then list = Menu.Helpers.GetMovementOptions and Menu.Helpers.GetMovementOptions() or {}
-    elseif menu == "ONLINE" then list = Menu.Helpers.GetOnlineMenuList and Menu.Helpers.GetOnlineMenuList() or {}
-    elseif menu == "TROLL" then list = (Menu.Data and Menu.Data.Options and Menu.Data.Options.Troll and Menu.Data.Options.Troll.Categories and Menu.Data.Options.Troll.Categories[Menu.State.trollTab]) or {}
-    elseif menu == "COMBAT" then list = (Menu.Data and Menu.Data.Options and Menu.Data.Options.Combat and Menu.Data.Options.Combat.Categories and Menu.Data.Options.Combat.Categories[Menu.State.combatTab]) or {}
-    elseif menu == "VEHICLE" then
-        if Menu.State.vehicleTab == 1 then list = Menu.Helpers.GetVehicleMenuList and Menu.Helpers.GetVehicleMenuList() or {}
-        else list = (Menu.Data and Menu.Data.Options and Menu.Data.Options.Vehicle and Menu.Data.Options.Vehicle.Categories and Menu.Data.Options.Vehicle.Categories[Menu.State.vehicleTab]) or {} end
-    elseif menu == "KEYBINDS" then list = Menu.Helpers.GetKeybindOptions()
-    elseif menu == "ACTIVE_BINDS" then list = Menu.Helpers.GetActiveBindsOptions and Menu.Helpers.GetActiveBindsOptions() or {}
-    else list = (Menu.Data and Menu.Data.Options and Menu.Data.Options[menu]) or {} end
-    return list
 end
 local function IsBlockingUIActive()
     return isFirstLoadBinding
@@ -326,31 +261,6 @@ local function IsBlockingUIActive()
 end
 
 _G.IsBlockingUIActive = IsBlockingUIActive
-
--- Dedicated control blocking & re-enabling thread
-CreateThread(function()
-    while true do
-        Wait(0)
-        if IsBlockingUIActive() then
-            DisableAllControlActions(0)
-            DisableAllControlActions(1)
-            DisableAllControlActions(2)
-            HideHelpTextThisFrame()
-
-            if Menu.State.menuOpen or _G.isBindingNoclip then
-                EnableControlAction(0, 172, true) -- Haut
-                EnableControlAction(0, 173, true) -- Bas
-                EnableControlAction(0, 174, true) -- Gauche
-                EnableControlAction(0, 175, true) -- Droite
-                EnableControlAction(0, 191, true) -- Entrée
-                EnableControlAction(0, 194, true) -- Retour
-                EnableControlAction(0, 51,  true) -- Tab onglets
-                EnableControlAction(0, 1,   true) -- Souris H
-                EnableControlAction(0, 2,   true) -- Souris V
-            end
-        end
-    end
-end)
 
 function Menu.Actions.ToggleDynastyMenu()
     if not _G.AuthDone then return end
@@ -483,14 +393,14 @@ _G.ControlNamesMap = {
     [311] = "K", [312] = "I", [313] = "O", [314] = "H"
 }
 
-_G.AK_DIST = 1.0
-local AK_DIST = _G.AK_DIST
+local AK_DIST = 1.0
 
 Menu.Data = {
     Options = {
         Main = {
             "Player",
             "Online Menu",
+            "Visual",
             "Combat",
             "Weapon",
             "Vehicle",
@@ -549,49 +459,29 @@ local _authVKtoChar = {
     [0x65]="5",[0x66]="6",[0x67]="7",[0x68]="8",[0x69]="9",
 }
 local _authVKPrev = {}
-_G._authVKtoChar = _authVKtoChar
-_G._authVKPrev = _authVKPrev
 
 function RenderBindingUI()
     -- Bloquer l'affichage tant que les deux loadings ne sont pas termines
-    if Menu.State.isLoading or Menu.State.showLoading then return end
+    if Menu.State.isLoading then return end
+    if Menu.State.showLoading then return end
     if not Susano or not Susano.DrawRectFilled or not Susano.GetTextWidth then return end
 
     local sw, sh = GetActiveScreenResolution()
-    sw = (sw and sw > 0) and sw or 1920
-    sh = (sh and sh > 0) and sh or 1080
     local cx, cy = sw / 2, sh / 2
     local padding = 28
-
-    -- Récupération position souris + état clic
-    local mx, my = -1, -1
-    if Susano and type(Susano.GetMousePos) == "function" then
-        local gx, gy = Susano.GetMousePos()
-        if gx and gy and gx > 0 then mx, my = gx, gy end
-    end
-    if (mx < 0 or my < 0) and GetNuiCursorPosition then
-        local nx, ny = GetNuiCursorPosition()
-        if nx and ny then mx, my = nx * sw, ny * sh end
-    end
-    local clickDown = (Susano and Susano.GetAsyncKeyState and Susano.GetAsyncKeyState(0x01)) or false
-    local justClicked = clickDown and not _G._prevBindingUIClick
-    _G._prevBindingUIClick = clickDown
-
-    -- Couleur accent adaptée à la bannière (Bleu Mirage STRICT pendant bind et auth)
+    -- Couleur accent adaptee a la banniere (MIRAGE breathing si MirageLua)
     local accentR, accentG, accentB
-    if isFirstLoadBinding or (_G.AuthState and _G.AuthState.active) then
-        accentR, accentG, accentB = 0.0, 95.0/255.0, 215.0/255.0
-    elseif _G.IsMirageLuaActive and _G.IsMirageLuaActive() and _G.MirageBreathColor then
+    if _G.IsMirageLuaActive and _G.IsMirageLuaActive() and _G.MirageBreathColor then
         local _cr, _cg, _cb = _G.MirageBreathColor(GetGameTimer())
         accentR, accentG, accentB = _cr/255.0, _cg/255.0, _cb/255.0
     else
-        local _themeRGB = Menu.Colors and Menu.Colors.HeaderPink or {r=0,g=95,b=215}
-        accentR = (_themeRGB.r or 0) / 255.0
-        accentG = (_themeRGB.g or 95) / 255.0
-        accentB = (_themeRGB.b or 215) / 255.0
+        local _themeRGB = Menu.Colors and Menu.Colors.HeaderPink or {r=255,g=255,b=255}
+        accentR = (_themeRGB.r or 255) / 255.0
+        accentG = (_themeRGB.g or 255) / 255.0
+        accentB = (_themeRGB.b or 255) / 255.0
     end
     if (accentR + accentG + accentB) < 0.3 then
-        accentR, accentG, accentB = 0.0, 95.0/255.0, 215.0/255.0
+        accentR, accentG, accentB = 1.0, 1.0, 1.0
     end
 
     -- ── CUSTOM KEYBOARD INPUT FOR CONFIG PROFILES ──────────────────────
@@ -630,7 +520,7 @@ function RenderBindingUI()
         local fieldW, fieldH = 260, 32
         local fx = cx - fieldW / 2
         local fy = y + off + 56
-        Susano.DrawRectFilled(fx, fy, fieldW, fieldH, 0.0, 0.0, 0.0, 0.95, 5.0)
+        Susano.DrawRectFilled(fx, fy, fieldW, fieldH, accentR * 0.22, accentG * 0.22, accentB * 0.22, 0.95, 5.0)
         Susano.DrawRectFilled(fx, fy + fieldH - 2, fieldW, 2, accentR, accentG, accentB, 0.95, 0.0)
         local mw = Susano.GetTextWidth(displayStr, 20)
         Susano.DrawText(cx - mw / 2, fy + 7, displayStr, 20, 1, 1, 1, 1)
@@ -678,7 +568,7 @@ function RenderBindingUI()
         local fieldW, fieldH = 310, 32
         local fx = cx - fieldW / 2
         local fy = y + off + 56
-        Susano.DrawRectFilled(fx, fy, fieldW, fieldH, 0.0, 0.0, 0.0, 0.95, 5.0)
+        Susano.DrawRectFilled(fx, fy, fieldW, fieldH, accentR * 0.22, accentG * 0.22, accentB * 0.22, 0.95, 5.0)
         Susano.DrawRectFilled(fx, fy + fieldH - 2, fieldW, 2, accentR, accentG, accentB, 0.95, 0.0)
         local dw = Susano.GetTextWidth(display, 18)
         Susano.DrawText(cx - dw / 2, fy + 7, display, 18, 1, 1, 1, 1)
@@ -735,7 +625,7 @@ function RenderBindingUI()
         local fW2, fH2 = 310, 32
         local fx2 = cx - fW2 / 2
         local fy2 = y2 + off2 + 56
-        Susano.DrawRectFilled(fx2, fy2, fW2, fH2, 0.0, 0.0, 0.0, 0.95, 5.0)
+        Susano.DrawRectFilled(fx2, fy2, fW2, fH2, accentR * 0.22, accentG * 0.22, accentB * 0.22, 0.95, 5.0)
         Susano.DrawRectFilled(fx2, fy2 + fH2 - 2, fW2, 2, accentR, accentG, accentB, 0.95, 0.0)
         local dw2 = Susano.GetTextWidth(disp2, 18)
         Susano.DrawText(cx - dw2 / 2, fy2 + 7, disp2, 18, 1, 1, 1, 1)
@@ -758,194 +648,192 @@ function RenderBindingUI()
     end
     -- ── FIN ECRAN PED INPUT ──────────────────────────────────────────────────
 
-    -- ── CARTES BIND / AUTH : compactes, logo agrandi, bordure soignée ──────────
-    local CARD_W = 400
-    local PAD    = 18
-
-    local function drawCard(x, y, w, h)
-        local rad = 12.0
-        -- ombre douce multi-couches
-        for i = 4, 1, -1 do
-            Susano.DrawRectFilled(x - i * 2, y - i * 2, w + i * 4, h + i * 4, 0, 0, 0, 0.09, rad + i * 2)
-        end
-        -- halo couleur accent
-        Susano.DrawRectFilled(x - 3, y - 3, w + 6, h + 6, accentR, accentG, accentB, 0.14, rad + 3)
-        -- bordure accent nette
-        Susano.DrawRectFilled(x - 1.5, y - 1.5, w + 3, h + 3, accentR, accentG, accentB, 0.95, rad + 1.5)
-        -- fond noir pur uniforme (sans reflet)
-        Susano.DrawRectFilled(x, y, w, h, 0.0, 0.0, 0.0, 1.0, rad)
-    end
-
-    local function drawHeader(x, y, title, subtitle)
-        local logoS = 44
-        local lx, ly = x + PAD, y + 16
-        -- anneau accent autour du logo
-        Susano.DrawRectFilled(lx - 2, ly - 2, logoS + 4, logoS + 4, accentR, accentG, accentB, 0.60, 13.0)
-        Susano.DrawRectFilled(lx - 1, ly - 1, logoS + 2, logoS + 2, 0.0, 0.0, 0.0, 1.0, 12.0)
-        local logoTex = _G._loadingTex or _G._bannerTex
-        if logoTex and Susano.DrawImage then
-            Susano.DrawImage(logoTex, lx, ly, logoS, logoS, 1, 1, 1, 1, 10.0, 0, 0, 1, 1)
-        else
-            Susano.DrawRectFilled(lx, ly, logoS, logoS, accentR, accentG, accentB, 1.0, 10.0)
-        end
-        Susano.DrawText(lx + logoS + 14, ly + 2, title, 18, 1.0, 1.0, 1.0, 1.0)
-        Susano.DrawText(lx + logoS + 14, ly + 26, subtitle, 12, 0.70, 0.74, 0.80, 0.95)
-    end
-
-    local function drawField(fx, fy, fw, fh)
-        Susano.DrawRectFilled(fx - 1, fy - 1, fw + 2, fh + 2, accentR, accentG, accentB, 0.55, 9.0)
-        Susano.DrawRectFilled(fx, fy, fw, fh, 0.0, 0.0, 0.0, 1.0, 8.0)
-    end
-
-    local function drawButton(bx, by, bw, bh, label, hover, primary)
-        local m = hover and 0.18 or 0.0
-        if primary then
-            Susano.DrawRectFilled(bx - 1, by - 1, bw + 2, bh + 2, accentR, accentG, accentB, hover and 0.95 or 0.50, 9.0)
-            Susano.DrawRectFilled(bx, by, bw, bh,
-                math.min(accentR + (1 - accentR) * m, 1), math.min(accentG + (1 - accentG) * m, 1), math.min(accentB + (1 - accentB) * m, 1), 1.0, 8.0)
-        else
-            Susano.DrawRectFilled(bx - 1, by - 1, bw + 2, bh + 2, 0.30, 0.34, 0.42, hover and 0.95 or 0.60, 9.0)
-            Susano.DrawRectFilled(bx, by, bw, bh, hover and 0.16 or 0.0, hover and 0.16 or 0.0, hover and 0.16 or 0.0, 1.0, 8.0)
-        end
-        local tw = Susano.GetTextWidth(label, 13)
-        Susano.DrawText(bx + (bw - tw) / 2, by + (bh - 13) / 2, label, 13, 1, 1, 1, primary and 1.0 or 0.88)
-    end
-
-    -- ── ECRAN KEYBINDER (Touche d'ouverture) ────────────────────────────────
+    -- ── ECRAN KEYBINDER (touche d'ouverture) ─────────────────────────
     if isFirstLoadBinding then
-        local cardW, cardH = CARD_W, 124
-        local cardX, cardY = cx - cardW / 2, cy - cardH / 2
-        drawCard(cardX, cardY, cardW, cardH)
-        drawHeader(cardX, cardY, "MIRAGE", "Appuyez sur la touche qui l'ouvre")
+        local title  = "INITIALISATION"
+        local sub    = "Choisissez votre touche d'ouverture du menu"
+        local keyTxt = "Touche : " .. (startupBindingName or "F12")
+        local hint   = "ENTREE Confirmer  |  ECHAP Garder F12"
 
-        local rowY, rowH, btnW = cardY + 72, 38, 96
-        local inX, inW = cardX + PAD, cardW - PAD * 2 - btnW - 8
-        drawField(inX, rowY, inW, rowH)
-        local keyName = (startupBindingName and startupBindingName ~= "") and startupBindingName or "F12"
-        Susano.DrawText(inX + 14, rowY + (rowH - 15) / 2, keyName, 15, 1.0, 1.0, 1.0, 1.0)
+        local thumbTex  = _G._loadingTex or _G._bannerTex
+        local thumbSize = thumbTex and 72.0 or 0.0
+        local thumbPad  = thumbTex and 14.0 or 0.0
 
-        local btnX = inX + inW + 8
-        local isHover = (mx >= btnX and mx <= btnX + btnW and my >= rowY and my <= rowY + rowH)
-        drawButton(btnX, rowY, btnW, rowH, "TERMINÉ", isHover, true)
-        if isHover and justClicked then
-            _G._bindingDoneClicked = true
-            PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", true)
+        local uiW = 480
+        local uiH = thumbSize + thumbPad + 110
+        local x = cx - uiW / 2
+        local y = cy - uiH / 2
+
+        Menu.Helpers.DrawHollowBorderRect(x, y, uiW, uiH, accentR, accentG, accentB, 0.8, 0.82, 8.0)
+
+        -- Miniature centrÃ©e en haut dans la box
+        if thumbTex and Susano.DrawImage then
+            local tx = cx - thumbSize / 2
+            local ty = y + thumbPad
+            Susano.DrawImage(thumbTex, tx, ty, thumbSize, thumbSize, 1, 1, 1, 1, 8.0, 0, 0, 1, 1)
         end
+
+        local off = thumbSize + thumbPad  -- dÃ©calage vertical pour les textes
+        local function ct(txt, size, yOff, r, g, b, a)
+            local tw = Susano.GetTextWidth(txt, size)
+            Susano.DrawText(cx - tw / 2, y + off + yOff, txt, size, r, g, b, a or 1)
+        end
+
+        ct(title,  22, 10,  1,    1,    1,    1)
+        ct(sub,    14, 36,  0.65, 0.65, 0.65, 1)
+        ct(keyTxt, 18, 62,  accentR, accentG, accentB, 1)
+        ct(hint,   12, 90,  0.4,  0.4,  0.4,  1)
         return
     end
 
-    -- ── ECRAN AUTHENTIFICATION ───────────────────────────────────────────────
+    -- â”€â”€ ECRAN AUTH (saisie du code) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if _G.AuthState.active then
         local now = GetGameTimer()
 
-        -- Mode confirmation IP
+        local thumbTex  = _G._loadingTex or _G._bannerTex
+        local thumbSize = thumbTex and 72.0 or 0.0
+        local thumbPad  = thumbTex and 14.0 or 0.0
+
+        -- â”€â”€ MODE CONFIRMATION (IP auto-dÃ©tectÃ©e) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         if _G.AuthState.confirmMode then
-            local cardW, cardH = CARD_W, 124
-            local cardX, cardY = cx - cardW / 2, cy - cardH / 2
-            drawCard(cardX, cardY, cardW, cardH)
-            local nameDisplay = (_G.AuthState.confirmName and _G.AuthState.confirmName ~= "") and _G.AuthState.confirmName or "Inconnu"
-            drawHeader(cardX, cardY, "MIRAGE", "IP reconnue : " .. nameDisplay)
+            local uiW = 440
+            local uiH = thumbSize + thumbPad + 170
+            local x = cx - uiW / 2
+            local y = cy - uiH / 2
 
-            local rowY, rowH = cardY + 72, 38
-            local btnW = (cardW - PAD * 2 - 10) / 2
-            local b1x, b2x = cardX + PAD, cardX + PAD + btnW + 10
-            local hover1 = (mx >= b1x and mx <= b1x + btnW and my >= rowY and my <= rowY + rowH)
-            local hover2 = (mx >= b2x and mx <= b2x + btnW and my >= rowY and my <= rowY + rowH)
-            local sel = _G.AuthState.confirmBtn or 1
-            drawButton(b1x, rowY, btnW, rowH, "CONFIRMER", hover1 or sel == 1, true)
-            drawButton(b2x, rowY, btnW, rowH, "CHANGER DE CLÉ", hover2 or sel == 2, false)
+            Menu.Helpers.DrawHollowBorderRect(x, y, uiW, uiH, accentR, accentG, accentB, 0.8, 0.82, 10.0)
 
-            if hover1 and justClicked then
-                _G._authConfirmBtn1Clicked = true
-                PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", true)
-            elseif hover2 and justClicked then
-                _G._authConfirmBtn2Clicked = true
-                PlaySoundFrontend(-1, "BACK", "HUD_FRONTEND_DEFAULT_SOUNDSET", true)
+            if thumbTex and Susano.DrawImage then
+                Susano.DrawImage(thumbTex, cx - thumbSize / 2, y + thumbPad, thumbSize, thumbSize, 1, 1, 1, 1, 8.0, 0, 0, 1, 1)
             end
+
+            local off = thumbSize + thumbPad
+            local function ct(txt, size, yOff, r, g, b, a)
+                local tw = Susano.GetTextWidth(txt, size)
+                Susano.DrawText(cx - tw / 2, y + off + yOff, txt, size, r, g, b, a or 1)
+            end
+
+            ct("CONNEXION AUTOMATIQUE", 22, 10, 1, 1, 1, 1)
+            ct("IP reconnue â€” est-ce bien toi ?", 14, 36, 0.6, 0.6, 0.6, 1)
+
+            -- Nom Rockstar liÃ©
+            local nameDisplay = _G.AuthState.confirmName ~= "" and _G.AuthState.confirmName or "Inconnu"
+            ct(nameDisplay, 22, 58, accentR, accentG, accentB, 1)
+
+            -- Deux boutons : Confirmer (gauche) / Changer (droite)
+            local btnW, btnH = 160, 34
+            local gap = 14
+            local totalBtns = btnW * 2 + gap
+            local b1x = cx - totalBtns / 2
+            local b2x = b1x + btnW + gap
+            local bY  = y + off + 90
+
+            local sel = _G.AuthState.confirmBtn or 1
+            -- Bouton 1 : Confirmer
+            local r1, g1, b1a = sel == 1 and accentR or 0.18, sel == 1 and accentG or 0.18, sel == 1 and accentB or 0.18
+            Susano.DrawRectFilled(b1x, bY, btnW, btnH, r1, g1, b1a, sel == 1 and 0.9 or 0.5, 6.0)
+            local t1w = Susano.GetTextWidth("CONFIRMER", 16)
+            Susano.DrawText(b1x + (btnW - t1w) / 2, bY + (btnH - 16) / 2, "CONFIRMER", 16, 1, 1, 1, 1)
+
+            -- Bouton 2 : Changer
+            local r2, g2, b2a = sel == 2 and 0.8 or 0.18, sel == 2 and 0.25 or 0.18, sel == 2 and 0.25 or 0.18
+            Susano.DrawRectFilled(b2x, bY, btnW, btnH, r2, g2, b2a, sel == 2 and 0.9 or 0.5, 6.0)
+            local t2w = Susano.GetTextWidth("CHANGER DE CODE", 16)
+            Susano.DrawText(b2x + (btnW - t2w) / 2, bY + (btnH - 16) / 2, "CHANGER DE CODE", 16, 1, 1, 1, 1)
+
+            -- Hint navigation
+            ct("GAUCHE/DROITE Naviguer  |  ENTREE Valider", 12, 136, 0.35, 0.35, 0.35, 1)
             return
         end
 
-        -- Mode saisie
-        local cardW, cardH = CARD_W, 136
-        local cardX, cardY = cx - cardW / 2, cy - cardH / 2
-        drawCard(cardX, cardY, cardW, cardH)
-        drawHeader(cardX, cardY, "MIRAGE", "Entrez votre clé d'authentification")
-
-        local rowY, rowH = cardY + 72, 38
-        local pasteW, doneW = 38, 96
-        local inX = cardX + PAD
-        local inW = cardW - PAD * 2 - pasteW - doneW - 16
-        drawField(inX, rowY, inW, rowH)
-
+        -- â”€â”€ MODE SAISIE NORMAL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         local buf = _G.AuthState.inputBuffer or ""
         local showCursor = ((now % 1000) < 500)
-        if #buf == 0 then
-            Susano.DrawText(inX + 14, rowY + (rowH - 13) / 2, "Entrez votre clé...", 13, 0.40, 0.45, 0.52, 0.8)
-            if showCursor then
-                Susano.DrawText(inX + 14, rowY + (rowH - 15) / 2, "|", 15, accentR, accentG, accentB, 0.95)
-            end
+        local masked = string.rep("*", #buf) .. (showCursor and "|" or " ")
+
+        local uiW = 420
+        local uiH = thumbSize + thumbPad + 160
+        local x = cx - uiW / 2
+        local y = cy - uiH / 2
+
+        Menu.Helpers.DrawHollowBorderRect(x, y, uiW, uiH, accentR, accentG, accentB, 0.8, 0.82, 10.0)
+
+        if thumbTex and Susano.DrawImage then
+            Susano.DrawImage(thumbTex, cx - thumbSize / 2, y + thumbPad, thumbSize, thumbSize, 1, 1, 1, 1, 8.0, 0, 0, 1, 1)
+        end
+
+        local off = thumbSize + thumbPad
+        local function ct(txt, size, yOff, r, g, b, a)
+            local tw = Susano.GetTextWidth(txt, size)
+            Susano.DrawText(cx - tw / 2, y + off + yOff, txt, size, r, g, b, a or 1)
+        end
+
+        ct("AUTHENTIFICATION",           22, 10,  1,    1,    1,    1)
+        ct("Entrez votre code d'acces",  14, 36,  0.55, 0.55, 0.55, 1)
+
+        local fieldW, fieldH = 260, 32
+        local fx = cx - fieldW / 2
+        local fy = y + off + 56
+        Susano.DrawRectFilled(fx, fy, fieldW, fieldH, accentR * 0.22, accentG * 0.22, accentB * 0.22, 0.95, 5.0)
+        Susano.DrawRectFilled(fx, fy + fieldH - 2, fieldW, 2, accentR, accentG, accentB, 0.95, 0.0)
+        local mw = Susano.GetTextWidth(masked, 20)
+        Susano.DrawText(cx - mw / 2, fy + 7, masked, 20, 1, 1, 1, 1)
+
+        if _G.AuthState.errorMsg ~= "" and now < _G.AuthState.errorTimer then
+            ct(_G.AuthState.errorMsg, 14, 100, 1, 0.3, 0.3, 1)
         else
-            Susano.DrawText(inX + 14, rowY + (rowH - 14) / 2, buf .. (showCursor and "|" or " "), 14, 1.0, 1.0, 1.0, 1.0)
+            ct("ENTREE Valider  |  RETOUR Effacer", 12, 100, 0.35, 0.35, 0.35, 1)
         end
 
-        -- Bouton Coller : icône dessinée (le texte emoji s'affichait "?")
-        local pasteX = inX + inW + 8
-        local isPasteHover = (mx >= pasteX and mx <= pasteX + pasteW and my >= rowY and my <= rowY + rowH)
-        Susano.DrawRectFilled(pasteX - 1, rowY - 1, pasteW + 2, rowH + 2, accentR, accentG, accentB, isPasteHover and 0.95 or 0.45, 9.0)
-        Susano.DrawRectFilled(pasteX, rowY, pasteW, rowH, isPasteHover and 0.12 or 0.0, isPasteHover and 0.12 or 0.0, isPasteHover and 0.12 or 0.0, 1.0, 8.0)
-        do
-            local iw, ih = 16, 20
-            local ix = pasteX + (pasteW - iw) / 2
-            local iy = rowY + (rowH - ih) / 2
-            Susano.DrawRectFilled(ix, iy + 3, iw, ih - 3, 0.50, 0.55, 0.65, 1.0, 3.0)      -- planche
-            Susano.DrawRectFilled(ix + 1.5, iy + 5, iw - 3, ih - 7, 0.94, 0.95, 0.98, 1.0, 2.0) -- feuille
-            Susano.DrawRectFilled(ix + 4, iy, iw - 8, 6, 0.26, 0.31, 0.42, 1.0, 2.0)       -- pince
-            Susano.DrawRectFilled(ix + 4, iy + 8, iw - 8, 1.5, 0.45, 0.50, 0.60, 1.0, 0.0) -- lignes
-            Susano.DrawRectFilled(ix + 4, iy + 12, iw - 8, 1.5, 0.45, 0.50, 0.60, 1.0, 0.0)
-        end
-        if isPasteHover and justClicked then
-            _G._authPasteClicked = true
-            if _G.DoAuthPaste then pcall(_G.DoAuthPaste) end
-            PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", true)
-        end
-
-        -- Bouton TERMINÉ
-        local btnX = pasteX + pasteW + 8
-        local isDoneHover = (mx >= btnX and mx <= btnX + doneW and my >= rowY and my <= rowY + rowH)
-        drawButton(btnX, rowY, doneW, rowH, "TERMINÉ", isDoneHover, true)
-        if isDoneHover and justClicked then
-            _G._authDoneClicked = true
-            PlaySoundFrontend(-1, "SELECT", "HUD_FRONTEND_DEFAULT_SOUNDSET", true)
-        end
-
-        -- Erreur / aide
-        local footY = cardY + 72 + rowH + 10
-        if _G.AuthState.errorMsg and _G.AuthState.errorMsg ~= "" and now < _G.AuthState.errorTimer then
-            local ew = Susano.GetTextWidth(_G.AuthState.errorMsg, 12)
-            Susano.DrawText(cx - ew / 2, footY, _G.AuthState.errorMsg, 12, 1.0, 0.35, 0.35, 1.0)
-        else
-            local help = "ENTREE Valider  |  Icône ou CTRL+V pour coller"
-            local hw = Susano.GetTextWidth(help, 11)
-            Susano.DrawText(cx - hw / 2, footY, help, 11, 0.42, 0.46, 0.52, 0.9)
-        end
+        -- Bouton CTRL+V Coller
+        local btnW, btnH = 130, 26
+        local bx = cx - btnW / 2
+        local by = y + off + 116
+        Susano.DrawRectFilled(bx, by, btnW, btnH, accentR * 0.28, accentG * 0.28, accentB * 0.28, 0.95, 5.0)
+        Susano.DrawRectFilled(bx, by + btnH - 2, btnW, 2, accentR, accentG, accentB, 0.95, 0.0)
+        local btnTxt = "CTRL+V  Coller"
+        local btw = Susano.GetTextWidth(btnTxt, 14)
+        Susano.DrawText(cx - btw / 2, by + (btnH - 14) / 2, btnTxt, 14, 1.0, 1.0, 1.0, 1.0)
         return
     end
 
-    -- ── ECRAN BIND D'OPTION (couleur du thème actif) ─────────────────────────
+    -- â”€â”€ ECRAN KEYBIND DYNAMIQUE F12 (bind d'options) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if isBindingNoclip then
-        local cardW, cardH = CARD_W, 124
-        local cardX, cardY = cx - cardW / 2, cy - cardH / 2
-        drawCard(cardX, cardY, cardW, cardH)
-        local title = bindingActionData and bindingActionData.label or "Option"
-        drawHeader(cardX, cardY, "BIND : " .. title, bindingText or "Appuyez sur une touche pour assigner")
+        local title   = bindingActionData and bindingActionData.label or "Option"
+        local sub     = bindingText or "Appuyez sur une touche"
+        local keyDisp = bindingKeyDisplay ~= "" and ("Touche : " .. bindingKeyDisplay) or ""
+        local hint    = "ENTREE Sauver  |  RETOUR Effacer  |  ECHAP Annuler"
 
-        local rowY, rowH, btnW = cardY + 72, 38, 96
-        local inX, inW = cardX + PAD, cardW - PAD * 2 - btnW - 8
-        drawField(inX, rowY, inW, rowH)
-        local keyText = bindingKeyDisplay ~= "" and bindingKeyDisplay or "Aucune"
-        Susano.DrawText(inX + 14, rowY + (rowH - 15) / 2, keyText, 15, 1.0, 1.0, 1.0, 1.0)
-        drawButton(inX + inW + 8, rowY, btnW, rowH, "TERMINÉ", false, true)
-        return
+        local thumbTex  = _G._loadingTex or _G._bannerTex
+        local thumbSize = thumbTex and 72.0 or 0.0
+        local thumbPad  = thumbTex and 14.0 or 0.0
+
+        local uiW = 480
+        local uiH = thumbSize + thumbPad + 110
+        local x = cx - uiW / 2
+        local y = cy - uiH / 2
+
+        Menu.Helpers.DrawHollowBorderRect(x, y, uiW, uiH, accentR, accentG, accentB, 0.8, 0.82, 8.0)
+
+        -- Miniature centrÃ©e en haut dans la box
+        if thumbTex and Susano.DrawImage then
+            local tx = cx - thumbSize / 2
+            local ty = y + thumbPad
+            Susano.DrawImage(thumbTex, tx, ty, thumbSize, thumbSize, 1, 1, 1, 1, 8.0, 0, 0, 1, 1)
+        end
+
+        local off = thumbSize + thumbPad
+        local function ct(txt, size, yOff, r, g, b, a)
+            local tw = Susano.GetTextWidth(txt, size)
+            Susano.DrawText(cx - tw / 2, y + off + yOff, txt, size, r, g, b, a or 1)
+        end
+
+        ct("BIND : " .. title, 22, 10,  1,    1,    1,    1)
+        ct(sub,               14, 36,  0.65, 0.65, 0.65, 1)
+        if keyDisp ~= "" then
+            ct(keyDisp, 18, 62, accentR, accentG, accentB, 1)
+        end
+        ct(hint, 12, 90, 0.4, 0.4, 0.4, 1)
     end
 end
 
@@ -966,7 +854,7 @@ Menu.Data.Options.Troll = {
             { type = "separator", label = "Advanced" },
             { type = "selector", name = "Attach Player", options = {"Punch", "Babayaga"}, valueIdx = 1, id = "attach_player_mode" },
             { type = "toggle", name = "Spectate", state = "spectateActive" },
-            { type = "selector", name = "Attach Anim", options = {"Twerk", "Sucer", "Sex", "Wank", "Piggyback", "Épaule (chat)"}, valueIdx = 1, id = "attach_anim" }
+            { type = "selector", name = "Attach Anim", options = {"Twerk", "Sucer", "Sex", "Wank", "Piggyback"}, valueIdx = 1, id = "attach_anim" }
         },
         [3] = { -- Vehicle Tab
             { type = "separator", label = "Vehicle Trolls" },
@@ -981,11 +869,11 @@ Menu.Data.Options.Troll = {
         },
         [4] = { -- All Tab
             { type = "separator", label = "Mass Trolls" },
-            { type = "selector", name = "Launch All", options = {"Normal", "Solo"}, valueIdx = 1, id = "launch_all_selector" },
-
-            { type = "selector", name = "Kill All", options = {"Kill All", "Hard Kill All", "Kill All PNJ", "Aura"}, valueIdx = 1, id = "kill_all_selector" },
+            { type = "toggle", name = "Launch All", state = "launchAllActive" },
+            { type = "toggle", name = "Kill All", state = "killAllActive" },
+            { type = "toggle", name = "Hard Kill All", state = "hardKillAllActive" },
+            { type = "toggle", name = "Kill All PNJ", state = "killAllPnjActive" },
             { type = "separator", label = "Vehicles" },
-            { type = "selector", name = "Fuck All Cars", options = {"Normal", "Controlled", "Tornado"}, valueIdx = 1, id = "fuck_all_cars_selector" },
             { type = "toggle", name = "Unlock All Vehicles", state = "unlockAllVehicleActive" },
             { type = "toggle", name = "Broke All", state = "brokeAllActive" },
         }
@@ -999,7 +887,7 @@ Menu.Data.Options.Wardrobe = {
 }
 
 -- Community Outfits Data
-_G.CommunityOutfits = {
+local CommunityOutfits = {
     {
         name = "Alkaida",
         components = {
@@ -1195,11 +1083,8 @@ _G.CommunityOutfits = {
         }
     }
 }
-local CommunityOutfits = _G.CommunityOutfits
-_G.selectedOutfitIndex = 1
-local selectedOutfitIndex = _G.selectedOutfitIndex
-_G.miragePewPewSelectedIdx = 1
-local miragePewPewSelectedIdx = _G.miragePewPewSelectedIdx
+local selectedOutfitIndex = 1
+local miragePewPewSelectedIdx = 1  -- persistant comme selectedOutfitIndex
 
 local dynastyNotifications = {}
 
@@ -1704,13 +1589,13 @@ end
 
 function DrawFreecamHint()
     if not freecam_active or Menu.State.freecamInfoVisible == false then
+        if type(Susano.BeginFrame) == "function" then Susano.BeginFrame() end
+        if type(Susano.SubmitFrame) == "function" then Susano.SubmitFrame() end
         return
     end
-    if not Susano or type(Susano.DrawText) ~= "function" then return end
-    local FreecamOptions = _G.FreecamOptions or { "Launch", "Teleport", "Shoot Vision", "Spawn Props Model", "NPC Hijack", "Ragdoll", "Attach", "Warp", "TP Passenger", "Physgun", "Delete Entity", "Launch Vehicle", "Bug Vehicle", "Black Hole", "Magneto", "Massacre Player", "Shoot Car" }
+    if type(Susano.BeginFrame) ~= "function" or type(Susano.DrawText) ~= "function" or type(Susano.SubmitFrame) ~= "function" then return end
+    Susano.BeginFrame()
     local w, h = GetActiveScreenResolution()
-    w = (w and w > 0) and w or 1920
-    h = (h and h > 0) and h or 1080
     local cx = w / 2.0
     local cy = h / 2.0
     local resScale = h / 1080.0
@@ -1738,7 +1623,7 @@ function DrawFreecamHint()
     DrawFreecamCrosshair(cx, cy, h, tr, tg, tb)
 
     local total    = #FreecamOptions
-    local selected = _G.FreecamSelectedOption or 1
+    local selected = FreecamSelectedOption or 1
     local maxTextRight = cx + 80.0 * menuSc
 
     for slot = 1, total do
@@ -1747,7 +1632,6 @@ function DrawFreecamHint()
 
         local size = isSelected and sizeSel or sizeNorm
         local y    = startY + (slot - 1) * spacing
-        if y > h then break end  -- hors écran : inutile de dessiner
 
         local text = FreecamOptions[optIdx]
         if text == "Launch" then
@@ -1784,22 +1668,6 @@ function DrawFreecamHint()
             text = _G.FreecamBHHold_active and "Black Hole  [ACTIF]" or "Black Hole"
         elseif text == "Magneto" then
             text = _G.FreecamMagneto_active and "Magneto  [ACTIF]" or "Magneto"
-        elseif text == "Shoot Car" then
-            local modes  = _G.ShootCarModes  or { "Nearest", "Model" }
-            local models = _G.ShootCarModels or {}
-            local modeLabel  = modes[_G.ShootCarModeIdx  or 1] or "Nearest"
-            local modelLabel = (models[_G.ShootCarModelIdx or 1] and models[_G.ShootCarModelIdx or 1].display) or ""
-            if modeLabel == "Model" and modelLabel ~= "" then
-                text = "Shoot Car [" .. modeLabel .. " : " .. modelLabel .. "]"
-            else
-                text = "Shoot Car [" .. modeLabel .. "]"
-            end
-        elseif text == "Shoot Vision" then
-            local modes = _G.ShootVisionModes or { "Normal", "Natif" }
-            local mIdx = _G.ShootVisionModeIdx or 1
-            local active = (shootVisionActive == true or (Menu.State and Menu.State.shootVisionActive == true))
-            local statusStr = active and " [ON]" or ""
-            text = "Shoot Vision [" .. (modes[mIdx] or "Normal") .. "]" .. statusStr
         elseif text == "Physgun" then
             local PS = _G.PhysgunState
             if PS and PS.active then
@@ -1888,6 +1756,7 @@ function DrawFreecamHint()
     else
         Susano.DrawText(badgeX, badgeY, counterStr, cFontSize, 0.95, 0.95, 0.95, 1.0)
     end
+    Susano.SubmitFrame()
 end
 
 -- Banner Texture State
@@ -2101,24 +1970,16 @@ local function _applyThemeJson(themeStr)
     end
 
     -- Couleur : utiliser tonumber pour eviter le piege r=0 falsy
-    local curB = Menu.AvailableBanners and Menu.AvailableBanners[Menu.BannerIndex]
-    local isMirageCur = (curB and curB.name == "Mirage")
-    if isMirageCur then
-        Menu.Colors.HeaderPink = { r = 0, g = 95, b = 215 }
-        Menu.Colors.SelectedBg = { r = 0, g = 95, b = 215, a = 0.9 }
-        _G.customThemeLoaded = false
-    else
-        local tr = tonumber(t.r)
-        local tg = tonumber(t.g)
-        local tb = tonumber(t.b)
-        if tr ~= nil and tg ~= nil and tb ~= nil then
-            Menu.Colors.HeaderPink = { r = math.floor(tr), g = math.floor(tg), b = math.floor(tb) }
-            Menu.Colors.SelectedBg = { r = math.floor(tr), g = math.floor(tg), b = math.floor(tb), a = 0.9 }
-            _G.customThemeLoaded = true
-        elseif t.theme and type(t.theme) == "string" then
-            Menu.ApplyTheme(t.theme)
-            _G.customThemeLoaded = true
-        end
+    local tr = tonumber(t.r)
+    local tg = tonumber(t.g)
+    local tb = tonumber(t.b)
+    if tr ~= nil and tg ~= nil and tb ~= nil then
+        Menu.Colors.HeaderPink = { r = math.floor(tr), g = math.floor(tg), b = math.floor(tb) }
+        Menu.Colors.SelectedBg = { r = math.floor(tr), g = math.floor(tg), b = math.floor(tb), a = 0.9 }
+        _G.customThemeLoaded = true
+    elseif t.theme and type(t.theme) == "string" then
+        Menu.ApplyTheme(t.theme)
+        _G.customThemeLoaded = true
     end
 
     -- Titre et options
@@ -2161,8 +2022,8 @@ function Menu.LoadLocalTheme()
 
     -- 1. PRIORITÉ ABSOLUE : API Cloud GhostShop (https://ghostshop.fr/api/mirage/config)
     if Susano and type(Susano.HttpGet) == "function" then
-        local userKey = (_G.AuthedCode and #tostring(_G.AuthedCode) >= 8) and tostring(_G.AuthedCode) or nil
-        if not userKey and io and type(io.open) == "function" then
+        local userKey = nil
+        if io and type(io.open) == "function" then
             local kf = io.open("c_auth_key.txt", "r")
             if kf then userKey = kf:read("*a"); kf:close() end
         end
@@ -2238,21 +2099,11 @@ _G.BannerThemeMap = {
 
 -- Appliquer automatiquement le thème lié à la bannière active
 function Menu.ApplyBannerTheme(bannerName)
-    if bannerName == "Mirage" then
-        Menu.Colors.HeaderPink = { r = 0, g = 95, b = 215 }
-        Menu.Colors.SelectedBg = { r = 0, g = 95, b = 215, a = 0.9 }
-        for idx, name in ipairs(Menu.AvailableThemes) do
-            if name == "Mirage" then Menu.ThemeIndex = idx; break end
-        end
-        _G.bannerUV = nil
-        return
-    end
-
     if bannerName == "Perso" then
         local loaded = Menu.LoadLocalTheme()
         if loaded then return end
     end
-    -- Si un thème personnalisé a été chargé via le dashboard, ne pas l'écraser (sauf pour Mirage)
+    -- Si un thème personnalisé a été chargé via le dashboard, ne pas l'écraser
     if _G.customThemeLoaded and Menu.Colors and Menu.Colors.SelectedBg then
         return
     end
@@ -2526,12 +2377,6 @@ function Menu.LoadNotifIconForBanner(bannerName)
 end
 
 function Menu.ApplyTheme(themeName)
-    local curB = Menu.AvailableBanners and Menu.AvailableBanners[Menu.BannerIndex]
-    if curB and curB.name == "Mirage" then
-        Menu.Colors.HeaderPink = { r = 0, g = 95, b = 215 }
-        Menu.Colors.SelectedBg = { r = 0, g = 95, b = 215, a = 0.9 }
-        return
-    end
     if themeName == "Mirage" or themeName == "ElectricBlue" or themeName == "Electric Blue" then
         Menu.Colors.HeaderPink = { r = 0, g = 95, b = 215 }
         Menu.Colors.SelectedBg = { r = 0, g = 95, b = 215, a = 0.9 }
@@ -2639,15 +2484,17 @@ Citizen.CreateThread(function()
         setProgress(targetP)
     end
 
-    -- Démarrage STRICTEMENT avec la bannière et le thème Mirage (Bleu)
     local activeIdx = 1
     for i, b in ipairs(Menu.AvailableBanners) do
-        if b.name == "Mirage" then activeIdx = i; break end
+        if b.name == "Perso" then activeIdx = i; break end
     end
     Menu.BannerIndex = activeIdx
     Menu.Banner.imageUrl = Menu.AvailableBanners[activeIdx].url
-    Menu.ApplyTheme("Mirage")
-    for idx, name in ipairs(Menu.AvailableThemes) do if name == "Mirage" then Menu.ThemeIndex = idx; break end end
+
+    if not Menu.LoadLocalTheme() then
+        Menu.ApplyTheme("Mirage")
+        for idx, name in ipairs(Menu.AvailableThemes) do if name == "Mirage" then Menu.ThemeIndex = idx; break end end
+    end
 
     -- Telechargements asynchrones en tache de fond (zéro freeze !)
     Citizen.CreateThread(function()
@@ -2768,8 +2615,6 @@ function Menu.RenderLoadingScreen()
     if not Susano or not Susano.DrawRectFilled or not Susano.DrawText or not Susano.GetTextWidth then return end
 
     local sw, sh = GetActiveScreenResolution()
-    sw = (sw and sw > 0) and sw or 1920
-    sh = (sh and sh > 0) and sh or 1080
     local cx, cy = sw / 2, sh / 2
     local resScale = Menu.Cache.resScale or 1.0
     local progressValue = math.floor(Menu.State.loadingProgress or 0)
@@ -2782,8 +2627,9 @@ function Menu.RenderLoadingScreen()
     local vigY = cy - vigH / 2
     local vigRounding = 18.0
 
-    -- Couleur theme : Bleu Mirage garanti pendant le chargement
-    local tr, tg, tb = 0.0, 95.0/255.0, 215.0/255.0
+    -- Couleur theme
+    local rgb = Menu.Colors.HeaderPink or {r=255, g=255, b=255}
+    local tr, tg, tb = rgb.r/255.0, rgb.g/255.0, rgb.b/255.0
 
     -- Fond interieur noir pur
     Susano.DrawRectFilled(vigX, vigY, vigW, vigH, 0.0, 0.0, 0.0, 1.0, vigRounding)
@@ -2900,10 +2746,12 @@ function Menu.RenderLoadingScreen()
 end
 
 function Menu.Actions.RenderMenu()
-    if Menu.State.isLoading or Menu.State.showLoading then
+    if Menu.State.isLoading then
         Menu.RenderLoadingScreen()
         return
     end
+    -- Bloquer aussi pendant le loading secondaire (showLoading)
+    if Menu.State.showLoading then return end
 
     if isFirstLoadBinding then return end
     if not Menu.State.menuOpen and Menu.State.menuAlpha <= 0 then return end
@@ -2982,7 +2830,7 @@ function Menu.Actions.RenderMenu()
     local sideB = (Menu.Colors.SelectedBg and Menu.Colors.SelectedBg.b or 211) / 255
 
     -- Safety check: Identify Content List EARLY
-    local fullList = (Menu.Data and Menu.Data.Options and Menu.Data.Options.Main) or {}
+    local fullList = Menu.Helpers.GetFullListForMenu()
     if Menu.State.currentMenu == "PLAYER" then fullList = Menu.Helpers.GetPlayerOptions()
     elseif Menu.State.currentMenu == "MOVEMENT" then fullList = Menu.Helpers.GetMovementOptions()
     elseif Menu.State.currentMenu == "ONLINE" then
@@ -3005,18 +2853,18 @@ function Menu.Actions.RenderMenu()
     elseif Menu.State.currentMenu == "COL_SCENARIO" then fullList = Menu.Helpers.GetColScenarioOptions()
     elseif Menu.State.currentMenu == "DYNA" then fullList = Menu.Helpers.GetDynaOptions()
     elseif Menu.State.currentMenu == "EXPLOIT" or Menu.State.currentMenu == "VIP" then fullList = Menu.Helpers.GetVipOptions()
-    elseif Menu.State.currentMenu == "VIP_AURA" then fullList = Menu.Helpers.GetAuraOptions()
-    elseif Menu.State.currentMenu == "VIP_PETS" then fullList = Menu.Helpers.GetPetsOptions()
+    elseif Menu.State.currentMenu == "VISUAL" then fullList = Menu.Data.Options.Visual.Categories[Menu.State.visualTab] or {}
     elseif Menu.State.currentMenu == "WEAPON" then fullList = Menu.Helpers.GetWeaponOptions()
     elseif Menu.State.currentMenu == "WARDROBE" then fullList = Menu.Helpers.GetWardrobeOptions()
     elseif Menu.State.currentMenu == "SETTINGS" then fullList = Menu.Helpers.GetSettingsOptions()
     elseif Menu.State.currentMenu == "SETTINGS_RENDER" then fullList = Menu.Helpers.GetSettingsRenderOptions()
     elseif Menu.State.currentMenu == "SETTINGS_UTILITY" then fullList = Menu.Helpers.GetSettingsUtilityOptions()
+    elseif Menu.State.currentMenu == "VIP_PUTIN" then fullList = Menu.Helpers.GetPutinOptions()
+    elseif Menu.State.currentMenu == "VIP_SEED" then fullList = Menu.Helpers.GetSeedOptions()
     elseif Menu.State.currentMenu == "VIP_PED" then fullList = Menu.Helpers.GetPedOptions()
     elseif Menu.State.currentMenu == "VIP_GIVE" then fullList = Menu.Helpers.GetDynaGiveOptions()
     elseif _vipGiveCatKey and _vipGiveCatKey[Menu.State.currentMenu] then
         fullList = Menu.Helpers.GetVipGiveCatOptions(Menu.State.currentMenu)
-    elseif Menu.State.currentMenu == "VIP_RADIO" then fullList = Menu.Helpers.GetRadioUsebugOptions()
     elseif Menu.State.currentMenu == "VIP_RESOURCE" then fullList = Menu.Helpers.GetResourceManagerOptions()
     elseif Menu.State.currentMenu == "KEYBINDS" then
         fullList = Menu.Helpers.GetKeybindOptions()
@@ -3070,10 +2918,11 @@ function Menu.Actions.RenderMenu()
                 Susano.DrawRectFilled(x_px, y_px, w_px, totalH_px, 0, 0, 0, 0.97, menuRounding)
             else
                 -- 3 = ANIM : Bordure animée qui épouse parfaitement les coins arrondis du menu
-                -- Liseré fixe (opacité stable, pas de pulse pour éviter le flickering du fond)
-                Susano.DrawRectFilled(x_px - b, y_px - b, w_px + b * 2, totalH_px + b * 2, sideR, sideG, sideB, 0.35, menuRounding)
-                -- Fond redessine par-dessus pour masquer proprement la bordure (opacite fixe = pas de variation visible)
-                Susano.DrawRectFilled(x_px, y_px, w_px, totalH_px, 0, 0, 0, 1.0, menuRounding)
+                local now = GetGameTimer()
+                local pulse = 0.60 + 0.25 * math.sin(now / 400.0)
+                -- Bordure de base subtile
+                Susano.DrawRectFilled(x_px - b, y_px - b, w_px + b * 2, totalH_px + b * 2, sideR, sideG, sideB, 0.40 * pulse, menuRounding)
+                Susano.DrawRectFilled(x_px, y_px, w_px, totalH_px, 0, 0, 0, 0.97, menuRounding)
 
                 -- Faisceau animé qui suit exactement les 4 coins arrondis (menuRounding)
                 Menu.Helpers.DrawRoundedBorderAnim(x_px, y_px, w_px, totalH_px, menuRounding, sideR, sideG, sideB, menuScale)
@@ -3112,37 +2961,35 @@ function Menu.Actions.RenderMenu()
     end
 
     -- ── OVERLAY TITRE MIRAGE / DASHBOARD ──
-    -- Rendu professionnel et calibré : pas de barre noire sur Mirage, badge flottant élégant si titre custom
-    local curBanner = Menu.AvailableBanners and Menu.AvailableBanners[Menu.BannerIndex]
-    local curBannerName = curBanner and curBanner.name or ""
-    local hasCustomTitle = _G.customBannerTitle and _G.customBannerTitle ~= "" and _G.customBannerTitle ~= "MIRAGE"
-    if Susano and Susano.DrawText and not _G.customBannerHideTitle and not _G.customBannerBaked and hasCustomTitle and curBannerName ~= "Mirage" then
-        local bannerTitle = _G.customBannerTitle
+    -- Affiché dès que non masqué et non baked
+    if Susano and Susano.DrawText and not _G.customBannerHideTitle and not _G.customBannerBaked then
+        local bannerTitle = _G.customBannerTitle or "MIRAGE"
         local bannerFont = tonumber(_G.customBannerFont) or 0
-        local titleFontSize = math.floor(13 * menuScale)
+        local titleFontSize = math.floor(14 * menuScale)
+        local titlePaddingX = math.floor(10 * menuScale)
+        local titleY = y_px + h_px - math.floor(22 * menuScale)
         local dotSize = math.floor(5 * menuScale)
-        local textW = Susano.GetTextWidth(bannerTitle, titleFontSize)
-        local badgeW = textW + dotSize + math.floor(18 * menuScale)
-        local badgeH = math.floor(22 * menuScale)
-        local badgeX = x_px + math.floor(10 * menuScale)
-        local badgeY = y_px + h_px - badgeH - math.floor(6 * menuScale)
+        local dotX = x_px + titlePaddingX
+        local dotY = titleY + math.floor(4 * menuScale)
 
-        -- Badge compact et moderne au lieu d'une barre noire qui coupe toute la bannière
-        Susano.DrawRectFilled(badgeX, badgeY, badgeW, badgeH, 0.05, 0.06, 0.08, 0.82, 6.0)
-        Susano.DrawRectFilled(badgeX - 1, badgeY - 1, badgeW + 2, badgeH + 2, sideR, sideG, sideB, 0.50, 7.0)
+        -- 1. Gradient sombre de bas de bannière pour garantir un contraste parfait quelle que soit l'image
+        Susano.DrawRectFilled(x_px, y_px + h_px - math.floor(26 * menuScale), w_px, math.floor(26 * menuScale), 0, 0, 0, 0.55, 0)
 
+        -- 2. Pastille lumineuse aux couleurs du thème actif
         local dotPulse = 0.75 + 0.25 * math.sin(GetGameTimer() / 350.0)
-        local dotX = badgeX + math.floor(8 * menuScale)
-        local dotY = badgeY + (badgeH - dotSize) / 2
         Susano.DrawRectFilled(dotX, dotY, dotSize, dotSize, sideR, sideG, sideB, 0.95 * dotPulse, dotSize / 2)
 
+        -- 3. Ombre portée et texte du titre (Mirage ou nom personnalisé avec fonte personnalisable)
         local textStartX = dotX + dotSize + math.floor(6 * menuScale)
-        Susano.DrawText(textStartX, badgeY + (badgeH - titleFontSize) / 2, bannerTitle, titleFontSize, 0.96, 0.96, 0.96, 1.0, bannerFont)
+        -- Ombre noire nette
+        Susano.DrawText(textStartX + 1, titleY + 1, bannerTitle, titleFontSize, 0.0, 0.0, 0.0, 0.95, bannerFont)
+        -- Texte éclatant
+        Susano.DrawText(textStartX, titleY, bannerTitle, titleFontSize, 0.96, 0.96, 0.96, 1.0, bannerFont)
     end
 
-    -- Separateur fin et élégant entre banniere et titlebar
+    -- Separateur fin entre banniere et titlebar
     if Susano and Susano.DrawRectFilled then
-        Susano.DrawRectFilled(x_px, y_px + h_px, w_px, 1, sideR, sideG, sideB, 0.40, 0)
+        Susano.DrawRectFilled(x_px, y_px + h_px, w_px, 1, 1, 1, 1, 0.08, 0)
     end
 
     -- Draw Subtitle/Tab Bar (collÃ© directement sous la banniere, meme fond)
@@ -3349,6 +3196,46 @@ function Menu.Actions.RenderMenu()
                     end
                 end
             end
+    elseif Menu.State.currentMenu == "VISUAL" then
+            local barY = y_px + h_px
+            local barH = tabH_px
+            local tabs = Menu.Data.Options.Visual.Tabs or {"ESP", "Couleurs"}
+            local activeTab = Menu.State.visualTab or 1
+
+            if Susano and Susano.DrawText and Susano.GetTextWidth then
+                local DrawRF        = Susano.DrawRectFilled
+                local totalTabs     = #tabs
+                local tabW          = w_px / totalTabs
+                local fontSize      = 18 * menuScale
+                local rnd           = menuRounding
+                local hlR, hlG, hlB = (Menu.Colors.SelectedBg.r/255), (Menu.Colors.SelectedBg.g/255), (Menu.Colors.SelectedBg.b/255)
+                local pulse         = 0.75 + 0.25 * math.sin(GetGameTimer() / 400.0)
+                local padX          = math.floor(8 * menuScale)
+                local padY          = math.floor(3 * menuScale)
+                local b             = math.max(1.0, 1.5 * menuScale)
+
+                DrawRF(x_px, barY + barH - 1, w_px, 1, hlR, hlG, hlB, 0.20, 0)
+
+                for i, tabName in ipairs(tabs) do
+                    local tabX  = x_px + (i - 1) * tabW
+                    local isAct = (activeTab == i)
+                    local tW    = Susano.GetTextWidth(tabName, fontSize)
+                    local bgW   = math.min(tW + padX * 2, tabW - 6)
+                    local bgX   = tabX + (tabW - bgW) / 2
+                    local bgY   = barY + padY
+                    local bgH   = barH - padY * 2
+
+                    if isAct then
+                        DrawRF(bgX - b, bgY - b, bgW + b * 2, bgH + b * 2, hlR, hlG, hlB, 0.80 * pulse, rnd)
+                        DrawRF(bgX, bgY, bgW, bgH, hlR * 0.25, hlG * 0.25, hlB * 0.25, 0.92, rnd)
+                        DrawRF(bgX, bgY, bgW, bgH, hlR, hlG, hlB, 0.12 * pulse, rnd)
+                        Susano.DrawText(tabX + (tabW - tW) / 2, barY + (barH - fontSize) / 2, tabName, fontSize, 1, 1, 1, 1.0)
+                    else
+                        DrawRF(bgX, bgY, bgW, bgH, hlR, hlG, hlB, 0.06, rnd)
+                        Susano.DrawText(tabX + (tabW - tW) / 2, barY + (barH - fontSize) / 2, tabName, fontSize, 1, 1, 1, 0.40)
+                    end
+                end
+            end
     elseif Menu.State.currentMenu == "DYNA" then
             local barY = y_px + h_px
             local barH = tabH_px
@@ -3440,9 +3327,9 @@ function Menu.Actions.RenderMenu()
             elseif Menu.State.currentMenu == "WARDROBE" then subtitle = "Wardrobe"
             elseif Menu.State.currentMenu == "KEYBINDS" then subtitle = "Keybinds"
             elseif Menu.State.currentMenu == "EXPLOIT" or Menu.State.currentMenu == "VIP" then subtitle = "Exploit"
-            elseif Menu.State.currentMenu == "VIP_AURA" then subtitle = "Exploit - Aura"
-            elseif Menu.State.currentMenu == "VIP_PETS" then subtitle = "Exploit - Pets"
-            elseif Menu.State.currentMenu == "VIP_PED" then subtitle = "VIP - Ped"
+            elseif Menu.State.currentMenu == "VIP_PUTIN" then subtitle = "Exploit / Putin"
+            elseif Menu.State.currentMenu == "VIP_SEED" then subtitle = "Exploit / Seed"
+            elseif Menu.State.currentMenu == "VIP_PED" then subtitle = "Putin / Ped"
             elseif Menu.State.currentMenu == "VIP_GIVE" then subtitle = "VIP - Give"
             elseif Menu.State.currentMenu == "VIP_GIVE_PISTOL"  then subtitle = "Add-Ons - Pistol"
             elseif Menu.State.currentMenu == "VIP_GIVE_SMG"     then subtitle = "Add-Ons - SMG"
@@ -3451,7 +3338,6 @@ function Menu.Actions.RenderMenu()
             elseif Menu.State.currentMenu == "VIP_GIVE_MELEE"   then subtitle = "Add-Ons - Melee"
             elseif Menu.State.currentMenu == "VIP_GIVE_SHOTGUN" then subtitle = "Add-Ons - Shotgun"
             elseif Menu.State.currentMenu == "VIP_GIVE_HEAVY"   then subtitle = "Add-Ons - Heavy"
-            elseif Menu.State.currentMenu == "VIP_RADIO" then subtitle = "Exploit - Radio Usebug"
             elseif Menu.State.currentMenu == "VIP_RESOURCE" then subtitle = "VIP - Resources"
             elseif Menu.State.currentMenu == "CLIENT_PEDS" then subtitle = "Client Peds"
             elseif Menu.State.currentMenu == "CLIENT_PEDS_ANIMALS" then subtitle = "Animaux GTA"
@@ -3713,79 +3599,9 @@ function Menu.Actions.RenderMenu()
                 label = "Switch Tab"
                 badgeOverride = "â†’ " .. nextTabName
             elseif type(data) == "table" and data.type == "selector" then
-                -- Bloc universel : affiche l'option courante du selector
+                -- Universal rule for ALL menus: if it's a selector, show the badge
                 label = data.name
-                if data.id == "kill_all_selector" then
-                    local idx = data.valueIdx or 1
-                    local names = {"Kill All", "Hard Kill All", "Kill All PNJ", "Aura"}
-                    local states = {"killAllActive", "hardKillAllActive", "killAllPnjActive", "killAllAuraActive"}
-                    local isOn = Menu.State[states[idx]]
-                    badgeOverride = (isOn and "[ON] " or "") .. names[idx]
-                elseif data.id == "launch_all_selector" then
-                    local idx = data.valueIdx or 1
-                    local names = {"Normal", "Solo"}
-                    local states = {"launchAllActive", "launchAllSoloActive"}
-                    local isOn = Menu.State[states[idx]]
-                    badgeOverride = (isOn and "[ON] " or "") .. names[idx]
-                elseif data.id == "fuck_all_cars_selector" then
-                    local idx = data.valueIdx or 1
-                    local names = {"Normal", "Controlled", "Tornado"}
-                    local isOn = Menu.State.fuckAllCarsActive
-                    badgeOverride = (isOn and "[ON] " or "") .. (names[idx] or "Normal")
-                elseif data.id == "noclip_pose_sel" then
-                    -- Synchronise avec Menu.State.noclipPose (source de vérité)
-                    local poseNames = {"Invisible", "Visible", "Aladin", "OmniMove", "Desync", "Chair"}
-                    badgeOverride = poseNames[Menu.State.noclipPose or 1] or "Invisible"
-                elseif data.id == "solo_session" then
-                    local idx = Menu.State.soloSessionIdx or data.valueIdx or 1
-                    local opts = data.options or {"Normal", "Full Invisible"}
-                    badgeOverride = opts[idx] or "Normal"
-                    isToggle = true; toggleActive = Menu.State.soloSessionActive
-                    data = { type = "toggle_selector" }
-                elseif data.id == "sit_on_vehicle" then
-                    local idx = Menu.State.sitPoseIdx or data.valueIdx or 1
-                    local isOn = Menu.State.sitOnVehicleActive
-                    badgeOverride = (isOn and "[ON] " or "") .. (data.options[idx] or "Meditation")
-                elseif data.id == "builder_veh" then
-                    local bIdx = Menu.State.builderMode or 1
-                    local builderOpts = {"Ramp", "Tour", "Cross"}
-                    local isOn = (bIdx == 1 and Menu.State.rampVehicleActive)
-                              or (bIdx == 2 and Menu.State.tourActive)
-                              or (bIdx == 3 and Menu.State.crossActive)
-                    badgeOverride = (isOn and "[ON] " or "") .. (builderOpts[bIdx] or "Ramp")
-                elseif data.id == "self_handling" then
-                    local idx = data.valueIdx or 1
-                    local isOn = (idx == 1 and Menu.State.easyHandlingActive) or (idx == 2 and shiftBoostActive)
-                    badgeOverride = (isOn and "[ON] " or "") .. (data.options[idx] or "?")
-                elseif data.id == "misc_tp_passager" then
-                    local idx = Menu.State.tpPassagerIdx or data.valueIdx or 1
-                    badgeOverride = data.options[idx] or "?"
-                elseif data.id == "vip_mapcollision" then
-                    local scenarios = Menu.Helpers.GetColScenarios and Menu.Helpers.GetColScenarios() or {}
-                    local sidx = Menu.State.colSpamScenarioIdx or 1
-                    local sshort = (scenarios[sidx] and scenarios[sidx].short) or (data.options[sidx] or "?")
-                    local stateStr = Menu.State.colSpammerActive and " [ON]" or ""
-                    label = "Map Collision" .. stateStr
-                    badgeOverride = sshort
-                elseif data.id == "zeub_veh" then
-                    local idx = data.valueIdx or 1
-                    local opt = data.options[idx] or "?"
-                    if idx == 1 and Menu.State.blackHoleActive then opt = "Black Hole" end
-                    badgeOverride = opt
-                elseif data.id == "mirage_pewpew" then
-                    local ppOpts = {"OFF", "Pistol Staff", "Car Pistol", "Both"}
-                    local activeIdx  = Menu.State.miragePewPewIdx or 1
-                    local previewIdx = Menu.State.miragePewPewPreviewIdx or 1
-                    if previewIdx ~= activeIdx then
-                        badgeOverride = (ppOpts[previewIdx] or "?") .. " ?"
-                    elseif activeIdx == 1 then
-                        badgeOverride = "OFF"
-                    else
-                        badgeOverride = ppOpts[activeIdx]
-                    end
-                else
-                    badgeOverride = tostring(data.options[data.valueIdx] or "None")
-                end
+                badgeOverride = tostring(data.options[data.valueIdx] or "None")
             elseif type(data) == "table" and data.type == "wardrobe_item" then
                 -- Wardrobe parts: Name on left, value on right
                 label = data.name
@@ -3803,15 +3619,7 @@ function Menu.Actions.RenderMenu()
                     label = "Switch Tab"; badgeOverride = "â†’ " .. nextTab
                 elseif index == 1 then label = "Full God Mode"; isToggle = true; toggleActive = Menu.State.fullGodModeActive
                 elseif index == 2 then label = "Semi God Mode"; isToggle = true; toggleActive = Menu.State.semiGodModeActive
-                elseif index == 3 then
-                    local _ssOpts = {"Normal", "Full Invisible"}
-                    label = "Solo Session"
-                    local activeIdx = Menu.State.soloSessionIdx or 1
-                    -- Afficher le badge mode + le toggle ON/OFF côte à côte (toggle_selector)
-                    badgeOverride = _ssOpts[activeIdx] or "Normal"
-                    isToggle = true; toggleActive = Menu.State.soloSessionActive
-                    -- Forcer isToggleSelector pour que le badge s'affiche à gauche du toggle
-                    data = { type = "toggle_selector" }
+                elseif index == 3 then label = "Solo Session"; isToggle = true; toggleActive = Menu.State.soloSessionActive
                 elseif index == 4 then label = "Tiny Player"; isToggle = true; toggleActive = Menu.State.tinyPlayerActive
                 elseif index == 5 then
                     local ppOpts = {"OFF", "Pistol Staff", "Car Pistol", "Both"}
@@ -3834,7 +3642,7 @@ function Menu.Actions.RenderMenu()
                 elseif index == 11 then label = "Spinbot"; isToggle = true; toggleActive = Menu.State.spinbotActive
                 else label = type(data) == "string" and data or (type(data) == "table" and (data.name or "?") or "?") end
             elseif Menu.State.currentMenu == "MOVEMENT" then
-                local _poseNames = {"Invisible", "Visible", "Aladin", "OmniMove", "Desync", "Chair"}
+                local _poseNames = {"Invisible", "Visible", "Aladin", "OmniMove", "Desync"}
                 if type(data) == "table" and data.type == "switch_tab" then
                     local nextTab = "Wardrobe"
                     label = "Switch Tab"; badgeOverride = "â†’ " .. nextTab
@@ -3895,7 +3703,7 @@ function Menu.Actions.RenderMenu()
                     elseif data.type == "selector" and data.id == "misc_tp_passager" then
                         local idx = Menu.State.tpPassagerIdx or 1
                         data.valueIdx = idx
-                        badgeOverride = data.options[idx] or "?"
+                        badgeOverride = "< " .. (data.options[idx] or "?") .. " >"
                     elseif data.type == "submenu" then
                         -- submenu : pas de décoration supplémentaire, la flèche ▶ est dans le nom
                     end
@@ -3905,11 +3713,10 @@ function Menu.Actions.RenderMenu()
             elseif Menu.State.currentMenu == "EXPLOIT" or Menu.State.currentMenu == "VIP" then
                 if type(data) == "table" then
                     label = data.name or "?"
-                    if data.id=="radio_usebug" then
-                        label="Radio Usebug"
-                        if Menu.State.radioTestActive then badgeOverride="[TEST]" end
-                    elseif data.type == "toggle" then
+                    if data.type == "toggle" then
                         isToggle = true; toggleActive = Menu.State[data.state]
+                    elseif data.type == "submenu" then
+                        hasSubmenu = true
                     elseif data.type == "selector" and data.id == "vip_mapcollision" then
                         -- Selecteur scenario : badge = scenario, label = Map Collision [ON/OFF]
                         local scenarios = Menu.Helpers.GetColScenarios()
@@ -3917,7 +3724,7 @@ function Menu.Actions.RenderMenu()
                         local sshort = (scenarios[sidx] and scenarios[sidx].short) or "Welding"
                         local stateStr = Menu.State.colSpammerActive and " [ON]" or " [OFF]"
                         label = "Map Collision" .. stateStr
-                        badgeOverride = sshort
+                        badgeOverride = "< " .. sshort .. " >"
                     elseif data.type == "slider" and data.id == "vip_spam_speed" then
                         -- Slider vitesse : label simple, valeur ms affichée à gauche du slider
                         local rawSpeed = Menu.State.colSpamSpeed or 10
@@ -3930,23 +3737,13 @@ function Menu.Actions.RenderMenu()
                 else
                     label = type(data) == "string" and data or "?"
                 end
-            elseif Menu.State.currentMenu == "VIP_PED" then
-                label=type(data)=="table" and (data.name or "?") or tostring(data)
-                if type(data)=="table" and data.id=="chimp_variant" then
-                    badgeOverride=data.options[Menu.State.chimpVariantIdx or 1] or "normal"
-                end
-            elseif Menu.State.currentMenu == "VIP_PETS" then
-                label = type(data) == "table" and (data.name or "?") or tostring(data)
-                if type(data) == "table" and data.id == "pet_slot" then
-                    badgeOverride = data.options[Menu.State.petSlotIdx or 1] or "head"
-                end
             elseif Menu.State.currentMenu == "PROPS" or Menu.State.currentMenu == "CLIENT_PEDS" or Menu.State.currentMenu == "CLIENT_PEDS_ANIMALS" or Menu.State.currentMenu == "CLIENT_PEDS_ADDONS" then
                 if type(data) == "table" then
                     label = data.name or "?"
                 else
                     label = tostring(data)
                 end
-            elseif Menu.State.currentMenu == "WEAPON" then
+            elseif Menu.State.currentMenu == "VISUAL" or Menu.State.currentMenu == "WEAPON" then
                 if type(data) == "string" then
                     label = data
                 elseif type(data) == "table" then
@@ -4121,8 +3918,6 @@ function Menu.Actions.RenderMenu()
                 else
                     label = type(data) == "string" and data or "?"
                 end
-            elseif Menu.State.currentMenu == "VIP_RADIO" then
-                label=type(data)=='table' and (data.name or '?') or tostring(data)
             elseif Menu.State.currentMenu == "VIP_RESOURCE" then
                 -- Resource Manager : chaque item = une ressource avec toggle ON/OFF
                 if type(data) == "table" and data.type == "resource_entry" then
@@ -4150,6 +3945,12 @@ function Menu.Actions.RenderMenu()
                         badgeOverride = (data.options and data.options[data.valueIdx or 1]) or "Changer"
                     else
                         label = data.name or data.label or ""
+                        if data.type == "toggle" and data.state then
+                            isToggle = true
+                            toggleActive = Menu.State[data.state] == true
+                        elseif data.type == "submenu" then
+                            hasSubmenu = true
+                        end
                     end
                 else
                     label = tostring(data or "")
@@ -4190,11 +3991,11 @@ function Menu.Actions.RenderMenu()
                      local success, txtW = pcall(Susano.GetTextWidth, cleanLabel, fontSize)
                      if success and txtW then
                         textX = leftX_px + (menuW_px - txtW)/2
-                        -- Separator lines (couleur du thème actif)
+                        -- Separator lines (matching reference style)
                         local lineW = (menuW_px - txtW - 20 * menuScale) / 2
                         if lineW > 0 then
-                            Susano.DrawRectFilled(leftX_px + 5, rowY_px + optH_px/2, lineW, 1, sideR, sideG, sideB, 0.55, 0)
-                            Susano.DrawRectFilled(leftX_px + menuW_px - lineW - 5, rowY_px + optH_px/2, lineW, 1, sideR, sideG, sideB, 0.55, 0)
+                            Susano.DrawRectFilled(leftX_px + 5, rowY_px + optH_px/2, lineW, 1, 1, 1, 1, 0.2, 0)
+                            Susano.DrawRectFilled(leftX_px + menuW_px - lineW - 5, rowY_px + optH_px/2, lineW, 1, 1, 1, 1, 0.2, 0)
                         end
                      end
                 end
@@ -4208,7 +4009,7 @@ function Menu.Actions.RenderMenu()
                     local _iconGlyphs = {
                         ["Player"]      = "\xef\x80\x87",   -- fa-user
                         ["Online Menu"] = "\xef\x82\xac",   -- fa-globe
-
+                        ["Visual"]      = "\xef\x81\xae",   -- fa-eye
                         ["Combat"]      = "\xef\x81\x9b",   -- fa-crosshairs (fa-pro / fallback)
                         ["Weapon"]      = "\xee\x86\x9b",   -- fa-gun (U+E19B)
                         ["Vehicle"]     = "\xef\x86\xb9",   -- fa-car
@@ -4612,8 +4413,11 @@ function Menu.Actions.HandleBackNavigation()
     elseif _vipGiveCatKey and _vipGiveCatKey[Menu.State.currentMenu] then
         Menu.State.currentMenu = "VIP_GIVE"
         Menu.State.selectedOption, Menu.State.startIndex = 1, 1
-    elseif Menu.State.currentMenu == "VIP_AURA" or Menu.State.currentMenu == "VIP_PETS" or Menu.State.currentMenu == "VIP_PED" or Menu.State.currentMenu == "VIP_GIVE" or Menu.State.currentMenu == "VIP_RESOURCE" or Menu.State.currentMenu == "VIP_RADIO" then
+    elseif Menu.State.currentMenu == "VIP_PUTIN" or Menu.State.currentMenu == "VIP_SEED" or Menu.State.currentMenu == "VIP_RESOURCE" then
         Menu.State.currentMenu = "EXPLOIT"
+        Menu.State.selectedOption, Menu.State.startIndex = 1, 1
+    elseif Menu.State.currentMenu == "VIP_PED" or Menu.State.currentMenu == "VIP_GIVE" or Menu.State.currentMenu == "VIP_AURA" or Menu.State.currentMenu == "VIP_PETS" then
+        Menu.State.currentMenu = "VIP_PUTIN"
         Menu.State.selectedOption, Menu.State.startIndex = 1, 1
     elseif Menu.State.currentMenu == "SETTINGS_RENDER" or Menu.State.currentMenu == "SETTINGS_UTILITY" then
         Menu.State.currentMenu = "SETTINGS"
@@ -4674,7 +4478,7 @@ function Menu.Actions.HandleNavigationUp()
     if currentTime - Menu.State.lastNavTime < navDelay then return end
     Menu.State.lastNavTime = currentTime
 
-    local list = (Menu.Data and Menu.Data.Options and Menu.Data.Options.Main) or {}
+    local list = Menu.Helpers.GetFullListForMenu()
     if Menu.State.currentMenu == "PLAYER" then list = Menu.Helpers.GetPlayerOptions()
     elseif Menu.State.currentMenu == "MOVEMENT" then list = Menu.Helpers.GetMovementOptions()
     elseif Menu.State.currentMenu == "ONLINE" then list = Menu.Helpers.GetOnlineMenuList()
@@ -4692,13 +4496,13 @@ function Menu.Actions.HandleNavigationUp()
     elseif Menu.State.currentMenu == "COL_SCENARIO" then list = Menu.Helpers.GetColScenarioOptions()
     elseif Menu.State.currentMenu == "DYNA" then list = Menu.Helpers.GetDynaOptions()
     elseif Menu.State.currentMenu == "EXPLOIT" or Menu.State.currentMenu == "VIP" then list = Menu.Helpers.GetVipOptions()
-    elseif Menu.State.currentMenu == "VIP_AURA" then list = Menu.Helpers.GetAuraOptions()
-    elseif Menu.State.currentMenu == "VIP_PETS" then list = Menu.Helpers.GetPetsOptions()
+    elseif Menu.State.currentMenu == "VIP_PUTIN" then list = Menu.Helpers.GetPutinOptions()
+    elseif Menu.State.currentMenu == "VIP_SEED" then list = Menu.Helpers.GetSeedOptions()
     elseif Menu.State.currentMenu == "VIP_PED" then list = Menu.Helpers.GetPedOptions()
     elseif Menu.State.currentMenu == "VIP_GIVE" then list = Menu.Helpers.GetDynaGiveOptions()
     elseif _vipGiveCatKey and _vipGiveCatKey[Menu.State.currentMenu] then list = Menu.Helpers.GetVipGiveCatOptions(Menu.State.currentMenu)
-    elseif Menu.State.currentMenu == "VIP_RADIO" then list = Menu.Helpers.GetRadioUsebugOptions()
     elseif Menu.State.currentMenu == "VIP_RESOURCE" then list = Menu.Helpers.GetResourceManagerOptions()
+    elseif Menu.State.currentMenu == "VISUAL" then list = Menu.Data.Options.Visual.Categories[Menu.State.visualTab] or {}
     elseif Menu.State.currentMenu == "WEAPON" then list = Menu.Helpers.GetWeaponOptions()
     elseif Menu.State.currentMenu == "WARDROBE" then list = Menu.Helpers.GetWardrobeOptions()
     elseif Menu.State.currentMenu == "SETTINGS" then list = Menu.Helpers.GetSettingsOptions()
@@ -4746,7 +4550,7 @@ function Menu.Actions.HandleNavigationDown()
     if currentTime - Menu.State.lastNavTime < navDelay then return end
     Menu.State.lastNavTime = currentTime
 
-    local list = (Menu.Data and Menu.Data.Options and Menu.Data.Options.Main) or {}
+    local list = Menu.Helpers.GetFullListForMenu()
     if Menu.State.currentMenu == "PLAYER" then list = Menu.Helpers.GetPlayerOptions()
     elseif Menu.State.currentMenu == "MOVEMENT" then list = Menu.Helpers.GetMovementOptions()
     elseif Menu.State.currentMenu == "ONLINE" then list = Menu.Helpers.GetOnlineMenuList()
@@ -4764,13 +4568,13 @@ function Menu.Actions.HandleNavigationDown()
     elseif Menu.State.currentMenu == "COL_SCENARIO" then list = Menu.Helpers.GetColScenarioOptions()
     elseif Menu.State.currentMenu == "DYNA" then list = Menu.Helpers.GetDynaOptions()
     elseif Menu.State.currentMenu == "EXPLOIT" or Menu.State.currentMenu == "VIP" then list = Menu.Helpers.GetVipOptions()
-    elseif Menu.State.currentMenu == "VIP_AURA" then list = Menu.Helpers.GetAuraOptions()
-    elseif Menu.State.currentMenu == "VIP_PETS" then list = Menu.Helpers.GetPetsOptions()
+    elseif Menu.State.currentMenu == "VIP_PUTIN" then list = Menu.Helpers.GetPutinOptions()
+    elseif Menu.State.currentMenu == "VIP_SEED" then list = Menu.Helpers.GetSeedOptions()
     elseif Menu.State.currentMenu == "VIP_PED" then list = Menu.Helpers.GetPedOptions()
     elseif Menu.State.currentMenu == "VIP_GIVE" then list = Menu.Helpers.GetDynaGiveOptions()
     elseif _vipGiveCatKey and _vipGiveCatKey[Menu.State.currentMenu] then list = Menu.Helpers.GetVipGiveCatOptions(Menu.State.currentMenu)
-    elseif Menu.State.currentMenu == "VIP_RADIO" then list = Menu.Helpers.GetRadioUsebugOptions()
     elseif Menu.State.currentMenu == "VIP_RESOURCE" then list = Menu.Helpers.GetResourceManagerOptions()
+    elseif Menu.State.currentMenu == "VISUAL" then list = Menu.Data.Options.Visual.Categories[Menu.State.visualTab] or {}
     elseif Menu.State.currentMenu == "WEAPON" then list = Menu.Helpers.GetWeaponOptions()
     elseif Menu.State.currentMenu == "WARDROBE" then list = Menu.Helpers.GetWardrobeOptions()
     elseif Menu.State.currentMenu == "SETTINGS" then list = Menu.Helpers.GetSettingsOptions()
@@ -5061,6 +4865,15 @@ CreateThread(function()
                         Menu.State.selectedOption, Menu.State.startIndex = 1, 1
                         PlaySoundFrontend(-1, "NAV_LEFT_RIGHT", "HUD_FRONTEND_DEFAULT_SOUNDSET", true)
 
+                    elseif curMenu == "VISUAL" then
+                        local _vTabs = (Menu.Data.Options.Visual and Menu.Data.Options.Visual.Tabs) or {}
+                        local _vCount = #_vTabs
+                        if _vCount > 0 then
+                            Menu.State.visualTab = ((Menu.State.visualTab - 1 + dir + _vCount) % _vCount) + 1
+                        end
+                        Menu.State.selectedOption, Menu.State.startIndex = 1, 1
+                        PlaySoundFrontend(-1, "NAV_LEFT_RIGHT", "HUD_FRONTEND_DEFAULT_SOUNDSET", true)
+
                     elseif curMenu == "DYNA" then
                         Menu.State.dynaTab = ((Menu.State.dynaTab - 1 + dir + 2) % 2) + 1
                         Menu.State.selectedOption, Menu.State.startIndex = 1, 1
@@ -5205,18 +5018,6 @@ CreateThread(function()
             DisableAllControlActions(1)
             DisableAllControlActions(2)
             HideHelpTextThisFrame()
-
-            if Menu.State.menuOpen or _G.isBindingNoclip then
-                EnableControlAction(0, 172, true) -- Haut
-                EnableControlAction(0, 173, true) -- Bas
-                EnableControlAction(0, 174, true) -- Gauche
-                EnableControlAction(0, 175, true) -- Droite
-                EnableControlAction(0, 191, true) -- Entrée
-                EnableControlAction(0, 194, true) -- Retour
-                EnableControlAction(0, 51,  true) -- Tab onglets
-                EnableControlAction(0, 1,   true) -- Souris H
-                EnableControlAction(0, 2,   true) -- Souris V
-            end
         end
 
         -- Wrap rendering in pcalls to prevent crashes from killing the entire script
